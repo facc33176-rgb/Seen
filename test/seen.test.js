@@ -153,3 +153,37 @@ test('人脸 reference 模式：带人的图拿参考照对照', async () => {
   assert.equal(p.calls[1].images.length, 2);
   assert.match(p.calls[1].system, /参考照/);
 });
+
+test('只记位置不复制：读允许目录里的原图，删记录不删原图，目录外的拒收', async () => {
+  const os = require('os');
+  const uploads = fs.mkdtempSync(path.join(os.tmpdir(), 'seen-uploads-'));
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'seen-outside-'));
+  const pic = path.join(uploads, 'a.png');
+  fs.writeFileSync(pic, png(90));
+  fs.writeFileSync(path.join(outside, 'b.png'), png(91));
+  const p = scripted('m', [ok(result({ memory: { save: true, kind: 'event', key: '', text: '她在海边散步' } }))]);
+  const s = make([p], { SEEN_EXTERNAL_ROOT: uploads });
+  const r = await s.ingest({ path: pic, source: 'chat:1:a.png', remember: true, wait: true });
+  assert.equal(r.photo.status, 'seen');
+  assert.equal(s.imageFile(r.photo.id).path, fs.realpathSync(pic));
+  assert.equal(fs.readdirSync(s.cfg.photoDir).length, 0, '没有复制');
+  await assert.rejects(s.ingest({ path: path.join(outside, 'b.png') }), /不允许/);
+  await assert.rejects(s.ingest({ path: path.join(uploads, '..', path.basename(outside), 'b.png') }), /不允许/);
+  assert.equal(await s.forgetBySource('chat:1:a.png'), 1);
+  assert.ok(fs.existsSync(pic), '原图还在');
+  assert.equal(s.memories().length, 0);
+});
+
+test('只记位置的原图被删了：标成没看成，不崩', async () => {
+  const os = require('os');
+  const uploads = fs.mkdtempSync(path.join(os.tmpdir(), 'seen-uploads-'));
+  const pic = path.join(uploads, 'c.png');
+  fs.writeFileSync(pic, png(92));
+  const p = scripted('m', [ok(result())]);
+  const s = make([p], { SEEN_EXTERNAL_ROOT: uploads });
+  const r = await s.ingest({ path: pic });
+  fs.unlinkSync(pic);
+  const again = await s.retry(r.photo.id, { wait: true });
+  assert.equal(again.photo.status, 'unseen');
+  assert.match(again.photo.error, /原图不见了/);
+});

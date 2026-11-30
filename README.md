@@ -68,6 +68,7 @@ SEEN_TOKEN=换成你自己的口令 npm start
 | `SEEN_AUTO` | 关 | 自动记的初始值（之后在照片墙上切） |
 | `SEEN_WEBHOOK` / `SEEN_WEBHOOK_TOKEN` | 空 | 看完、删掉时通知陪伴那边 |
 | `SEEN_FACES` | off | `off` / `reference` / `command`，见 [docs/人脸.md](docs/人脸.md) |
+| `SEEN_EXTERNAL_ROOT` | 空 | 允许「只记位置不复制」的目录（逗号分隔）。收图时给 `{path}`，Seen 直接读原图，删记录不删原图 |
 | `SEEN_FACE_CMD` | 空 | command 模式的认脸命令：标准输入是图，标准输出是 JSON |
 | `SEEN_CLAUDE_TOKEN_FILE` | 空 | 订阅长期令牌所在的私密文件（`{"token":"..."}`），只交给 `claude` 子进程 |
 
@@ -79,7 +80,7 @@ SEEN_TOKEN=换成你自己的口令 npm start
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
-| POST | `/api/photos` | 收图。请求体直接放图片，参数放查询串：`text`（她配的话）、`source`、`remember=1`、`wait=1`（等看完再回）；也收 JSON `{image: base64, text, ...}` |
+| POST | `/api/photos` | 收图。请求体直接放图片，参数放查询串：`text`（她配的话）、`source`、`remember=1`、`wait=1`（等看完再回）；也收 JSON `{image: base64, text, ...}`，或 `{path, text, ...}`（原图在 `SEEN_EXTERNAL_ROOT` 里时只记位置，不复制） |
 | GET | `/api/photos` | 照片墙列表：`type`、`q`（搜目录、观察、配话、记忆）、`before`、`limit` |
 | GET | `/api/photos/:id` | 一张图的全部：目录、记忆、行动、题库、像的题 |
 | GET | `/api/photos/:id/image` | 原图 |
