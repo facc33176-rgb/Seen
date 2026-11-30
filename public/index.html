@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Seen · 照片墙</title>
+<link rel="stylesheet" href="/wall.css">
+</head>
+<body>
+<header class="top">
+  <div class="title"><b>Seen</b><span id="count"></span></div>
+  <label class="switch" title="开：每张图都自动看、自动记。关：只有长按「记下这张图」的才记">
+    <span>自动记</span>
+    <input type="checkbox" id="auto"><i></i>
+  </label>
+  <label class="add" title="放一张图进来">
+    ＋<input type="file" id="file" accept="image/*" multiple hidden>
+  </label>
+</header>
+<nav class="chips" id="chips"></nav>
+<div class="search"><input id="q" type="search" placeholder="搜图里有什么：红头发、图书馆、供需曲线…"></div>
+<main id="wall"></main>
+<p class="more" id="more" hidden><button id="moreBtn">再往前</button></p>
+<p class="empty" id="empty" hidden>还没有记下的图。</p>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="scrim" data-close></div>
+  <article class="card" id="card"></article>
+</div>
+<script src="/wall.js"></script>
+</body>
+</html>

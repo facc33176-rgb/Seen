@@ -1,0 +1,18 @@
+{
+  "name": "seen",
+  "version": "0.1.0",
+  "description": "Seen：替陪伴型 AI 看懂她发的每一张图——细心地看，安静地记，偶尔替她做点事。",
+  "main": "src/server.js",
+  "license": "MIT",
+  "engines": { "node": ">=22.5" },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/*.test.js",
+    "eval": "node eval/run.js",
+    "digest": "node src/digest.js"
+  },
+  "optionalDependencies": {
+    "@anthropic-ai/sdk": "*",
+    "sharp": "*"
+  }
+}

@@ -1,1 +1,112 @@
 # Seen
+
+让陪伴型 AI 看懂她发来的每一张图：细心地看，安静地记，偶尔替她做点事。
+
+它不是相册，也不是给图片打标签的工具。多数照片它只默默记一句，方便以后搜；只有真正值得记住的才进长期记忆；看出她没说出口的事（穿少了、很晚才吃饭、药快吃完了），才交出一条「想替她做的事」，由陪伴那边决定怎么说、怎么做。
+
+## 它会做什么
+
+收到一张图 → 交给看图模型（结构定死的 JSON）→ 按规则再卡一遍 → 分两层存：
+
+| 层 | 放什么 | 用来 |
+| --- | --- | --- |
+| 图片目录 | 每张图一行：日期、类型、一句话、细看的观察 | 搜索、照片墙；多了也不碍事 |
+| 记忆 | 只放值得记住的一两句 | 给陪伴那边翻记忆 |
+| 题库 | 题目抄成文字 + 科目 + 知识点，看得出她算错了会标出来 | 「这题和之前哪道像」，本地比对，不调模型 |
+| 行动 | 天气、提醒、待办、买东西、关心、问一句 | 交给陪伴那边去做，同类事有冷却期 |
+
+按类型的规矩（模型说了不算，`src/rules.js` 最后再卡）：
+
+- 题目：永远不进记忆，进题库。
+- 聊天截图：不描述截图，只记里面和她有关的事（谁约她、定了什么）。
+- 梗图：没配话就只进目录；配了「这就是我」才记，记的是她的状态，不是图。
+- 风景：只有新地方、出去玩才进记忆。
+- 她自己：发型、发色、穿搭等变化进记忆，不评价长相。
+- 合照：记「和谁干了什么」，不记别人长相。
+- 吃的：只进目录。
+- 单据：只记类别，长串数字一律抹掉。
+- 看着不像最近拍的：记忆里注明，必要时问一句。
+
+## 两个开关、两个按钮
+
+- **自动记**（默认关）：开着时每张图都看；关着时只看她长按「记下这张图」的。
+- **记下这张图**：不管类型，一定进记忆。
+- **这条别记**：图、目录、记忆、题库、行动一起删，哪儿都不留，并通知陪伴那边删掉它那边的副本。
+
+## 看图模型
+
+按 `SEEN_PROVIDERS` 的顺序试，前一条不通再走下一条：
+
+| 名字 | 是什么 | 花钱 |
+| --- | --- | --- |
+| `claude-cli` | 本机 `claude -p`，走 Claude 订阅；用 `--json-schema` 把输出框死，不给任何工具，不留会话 | 只占订阅额度 |
+| `anthropic` | Claude API（需 `npm i @anthropic-ai/sdk` 和 `ANTHROPIC_API_KEY`） | 按量，默认每天最多 20 张 |
+| `openai` | OpenAI 兼容的中转站 | 按量，默认每天最多 20 张 |
+| `fixture` | 假模型，按图片返回写好的答案 | 不花钱，测试用 |
+
+默认模型 `claude-sonnet-5-5`。结构不合格会让同一个模型重来一次；都不行就只记「有张图（没看成）」，以后可以点重试。
+
+## 跑起来
+
+需要 Node 22.5+（用 Node 自带的 SQLite，没有必装依赖）。
+
+```bash
+SEEN_TOKEN=换成你自己的口令 npm start
+```
+
+打开 `http://127.0.0.1:3210` 就是照片墙。不在本机监听时必须设 `SEEN_TOKEN`。
+
+常用环境变量（全部见 `src/config.js`）：
+
+| 变量 | 默认 | 说明 |
+| --- | --- | --- |
+| `SEEN_PORT` / `SEEN_HOST` | 3210 / 127.0.0.1 | |
+| `SEEN_TOKEN` | 空 | 接口口令（`Authorization: Bearer`） |
+| `SEEN_DATA_DIR` | `./data` | 数据库和图片放哪 |
+| `SEEN_PROVIDERS` | `claude-cli` | 例：`claude-cli,openai` |
+| `SEEN_OWNER_NAME` / `SEEN_COMPANION_NAME` | 她 / 我 | 只用在提示词里 |
+| `SEEN_AUTO` | 关 | 自动记的初始值（之后在照片墙上切） |
+| `SEEN_WEBHOOK` / `SEEN_WEBHOOK_TOKEN` | 空 | 看完、删掉时通知陪伴那边 |
+| `SEEN_FACES` | off | `off` / `reference` / `local`，见 [docs/人脸.md](docs/人脸.md) |
+
+装了 `sharp` 会把图缩到长边 1568 像素再给模型（省额度，也能看 HEIC）；没装就原图，太大的会拒。
+
+## 接口
+
+都要带口令（看图片可以用 `?t=口令`）。
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| POST | `/api/photos` | 收图。请求体直接放图片，参数放查询串：`text`（她配的话）、`source`、`remember=1`、`wait=1`（等看完再回）；也收 JSON `{image: base64, text, ...}` |
+| GET | `/api/photos` | 照片墙列表：`type`、`q`（搜目录、观察、配话、记忆）、`before`、`limit` |
+| GET | `/api/photos/:id` | 一张图的全部：目录、记忆、行动、题库、像的题 |
+| GET | `/api/photos/:id/image` | 原图 |
+| POST | `/api/photos/:id/remember` | 记下这张图 |
+| DELETE | `/api/photos/:id` | 这条别记 |
+| POST | `/api/photos/:id/retry` | 没看成的再看一次 |
+| POST | `/api/questions/:id/wrong` | `{wrong: true/false}` |
+| GET | `/api/memories`、`/api/actions` | 记忆、还没做的行动 |
+| POST | `/api/actions/:id` | `{status: done/dropped}` |
+| POST | `/api/digest` | 看最近三天，写一句近况（适合并进每晚的日记任务） |
+| GET/PUT | `/api/settings` | `{auto}` |
+| GET/POST/DELETE | `/api/faces`、`/api/faces/:id` | 她的参考照（只认她一个人） |
+
+Webhook 收到的是 `{event: "seen", photo, memory, actions, question, similar}` 或 `{event: "forget", photoId, source, memoryIds}`。
+
+## 测试和考卷
+
+```bash
+npm test          # 假模型跑全部规则和流程，不花钱
+npm run eval      # 真模型考 eval/cases.json，对答案
+```
+
+`eval/images/` 里的图全是现画的假图。自己的照片放 `eval/private/`（不进仓库），写一份同样格式的 `cases.json`，用 `node eval/run.js --cases eval/private/cases.json` 考。
+
+## 隐私
+
+- 仓库里没有任何钥匙、口令、真实照片。
+- 图片和数据库只在你自己的机器上（`data/`，已忽略）。
+- 「这条别记」是真删。
+- 人脸只注册她一个人，不存别人的脸。
+
+MIT License
