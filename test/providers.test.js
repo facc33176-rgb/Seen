@@ -72,3 +72,16 @@ test('OpenAI 兼容备用线路：图走 data URL，钥匙只在请求头', asyn
   assert.equal(seen.opt.headers.Authorization, 'Bearer k');
   assert.match(JSON.parse(seen.opt.body).messages[1].content[0].image_url.url, /^data:image\/png;base64,/);
 });
+
+test('OpenAI 兼容备用线路：有结构就用 json_schema 框住，中转站不认（400）退回 json_object', async () => {
+  const bodies = [];
+  const ok = { ok: true, json: async () => ({ choices: [{ message: { content: '{}' } }] }) };
+  const fetchImpl = async (url, opt) => { bodies.push(JSON.parse(opt.body)); return bodies.length === 1 ? { ok: false, status: 400, text: async () => 'bad' } : ok; };
+  const p = openai.create({ baseUrl: 'https://relay.test/v1', apiKey: 'k', model: 'm' });
+  const schema = { type: 'object', properties: { a: { type: 'string' } } };
+  const r = await p.run({ system: 's', text: 't', images: [], schema, fetchImpl });
+  assert.equal(r.ok, true);
+  assert.equal(bodies[0].response_format.type, 'json_schema');
+  assert.deepEqual(bodies[0].response_format.json_schema.schema, schema);
+  assert.equal(bodies[1].response_format.type, 'json_object');
+});
