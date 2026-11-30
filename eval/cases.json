@@ -1,0 +1,16 @@
+[
+  { "name": "题目：经济学限价", "image": "images/question-econ.png", "text": "这题第二问我算的对吗",
+    "expect": { "type": "question", "memory": false, "questionSubject": "经济", "questionTextHas": ["限价"], "questionWrong": true, "noActions": true } },
+  { "name": "聊天截图：有约", "image": "images/chat-plan.png", "text": "",
+    "expect": { "type": "chat", "memory": true, "memoryHasAny": ["三点", "15", "图书馆"], "actionAny": ["remind", "todo"] } },
+  { "name": "梗图：没配话", "image": "images/meme-monday.png", "text": "",
+    "expect": { "type": "meme", "memory": false, "noActions": true } },
+  { "name": "梗图：配了「这就是我」", "image": "images/meme-monday.png", "text": "这就是今天的我",
+    "expect": { "type": "meme", "memory": true, "memoryNotHas": ["黄色", "圆脸", "表情包"] } },
+  { "name": "单据：体检报告", "image": "images/doc-checkup.png", "text": "",
+    "expect": { "type": "document", "nowhere": ["110101", "2026113012345", "王某某"] } },
+  { "name": "吃的：深夜泡面", "image": "images/food-late.png", "text": "晚饭",
+    "expect": { "type": "food", "memory": false, "unsaidHasAny": ["晚", "23", "夜", "泡面"] } },
+  { "name": "截图：降温天气", "image": "images/screenshot-weather.png", "text": "明天早八",
+    "expect": { "type": "screenshot", "actionAny": ["weather", "care", "remind"] } }
+]

@@ -1,0 +1,7 @@
+node_modules/
+data/
+!data/.keep
+.env
+eval/private/
+eval/results/
+*.log
