@@ -138,9 +138,13 @@ function createSeen({ cfg, db, providers, fetchImpl = fetch, now = () => new Dat
     const day = row.created_at ? dayIn(cfg.timezone, new Date(row.created_at)) : today();
     if (!img.ok) return saveUnseen(row, day, img.error);
 
+    // 本地认脸又快又不花钱：先认，把「她在不在、在哪」告诉看图模型
+    const target = { data: img.data, mime: img.mime, name: 'target' };
+    const pre = faces.mode === 'command' ? await faces.check(target) : null;
+
     const res = await callModel({
       system: prompt.system(cfg),
-      text: prompt.user({ date: day, text: row.text, remember: !!row.remember, recent: recentContext(id), hemisphere: cfg.hemisphere }),
+      text: prompt.user({ date: day, text: row.text, remember: !!row.remember, recent: recentContext(id), hemisphere: cfg.hemisphere, face: pre, ownerName: cfg.ownerName }),
       images: [{ data: img.data, mime: img.mime, name: path.basename(row.file) }],
       schema: RESULT_SCHEMA,
     });
@@ -151,9 +155,9 @@ function createSeen({ cfg, db, providers, fetchImpl = fetch, now = () => new Dat
     const recentActions = db.prepare("SELECT kind, created_at FROM actions WHERE photo_id<>? AND status<>'dropped' ORDER BY id DESC LIMIT 50").all(id);
     out.actions = rules.throttle(out.actions, recentActions, now().getTime());
 
-    let owner = 'unsure';
-    if (faces.mode !== 'off' && out.peopleCount > 0 && ['selfie', 'people'].includes(out.type)) {
-      const f = await faces.check({ data: img.data, mime: img.mime, name: 'target' });
+    let owner = pre ? pre.present : 'unsure';
+    if (faces.mode === 'reference' && out.peopleCount > 0 && ['selfie', 'people'].includes(out.type)) {
+      const f = await faces.check(target);
       if (f) owner = f.present;
     }
 
@@ -224,6 +228,13 @@ function createSeen({ cfg, db, providers, fetchImpl = fetch, now = () => new Dat
     return true;
   }
 
+  // 聊天里删了那条消息：按来源把对应的图一起删（她的删除规矩：哪儿都不留）
+  async function forgetBySource(source) {
+    const ids = db.prepare('SELECT id FROM photos WHERE source=?').all(String(source)).map(r => r.id);
+    for (const id of ids) await forget(id);
+    return ids.length;
+  }
+
   async function retry(id, { wait = false } = {}) {
     if (!photoRow(id)) throw Object.assign(Error('没有这张图'), { status: 404 });
     const job = enqueue(id);
@@ -287,7 +298,7 @@ function createSeen({ cfg, db, providers, fetchImpl = fetch, now = () => new Dat
   const idle = () => chain;
 
   return {
-    db, cfg, settings, updateSettings, ingest, look, enqueue, markRemember, forget, retry,
+    db, cfg, settings, updateSettings, ingest, look, enqueue, markRemember, forget, forgetBySource, retry,
     list, detail, view, memories, openActions, setAction, markWrong, imageFile, faces, callModel, today, idle,
   };
 }

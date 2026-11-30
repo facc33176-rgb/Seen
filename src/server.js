@@ -74,6 +74,11 @@ function createServer(seen) {
       if (m === 'PUT' || m === 'POST') return send(res, 200, seen.updateSettings(JSON.parse((await readBody(req, 4096)).toString() || '{}')));
     }
     if (p === '/api/photos') {
+      if (m === 'DELETE') {
+        const source = url.searchParams.get('source');
+        if (!source) return send(res, 400, { error: '要给 source' });
+        return send(res, 200, { deleted: await seen.forgetBySource(source) });
+      }
       if (m === 'GET') return send(res, 200, { photos: seen.list(Object.fromEntries(url.searchParams)) });
       if (m === 'POST') { const r = await seen.ingest(await photoInput(req, url)); return send(res, r.duplicate ? 200 : 201, r); }
     }

@@ -1,16 +1,53 @@
 'use strict';
 // 人脸：只认她一个人，不存任何别人的脸。
 // off：不认。reference：拿她注册的几张参考照，交给看图模型对照（每张带人的图多花一点）。
-// local：本地小模型（InsightFace 之类）认，脸不出服务器——还没做，先留接口，见 docs/人脸.md。
+// command：交给一条外部命令（例如另一台机器上的 InsightFace 小模型，脸不出自己的服务器），见 docs/人脸.md。
+// local：旧名字，等同 command。
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { sniff, EXT, forModel } = require('./images');
 const { FACE_SCHEMA } = require('./schema');
 const prompt = require('./prompt');
+const { spawn } = require('child_process');
+
+function where(box, width) {
+  if (!Array.isArray(box) || !width) return '';
+  const c = (box[0] + box[2]) / 2 / width;
+  return c < 0.34 ? '左边' : c > 0.66 ? '右边' : '中间';
+}
+
+// 命令的标准输入是图片，标准输出是 JSON：{ok, width, faces:[{box:[x1,y1,x2,y2], owner_sim, is_owner: yes|unsure|no|too_small}]}
+function runCommand(cmd, buf, timeoutMs) {
+  return new Promise(resolve => {
+    let out = '', err = '', done = false;
+    const child = spawn('sh', ['-c', cmd], { stdio: ['pipe', 'pipe', 'pipe'] });
+    const finish = r => { if (done) return; done = true; clearTimeout(t); try { child.kill('SIGTERM'); } catch {} resolve(r); };
+    const t = setTimeout(() => finish({ ok: false, error: '认脸超时' }), timeoutMs);
+    child.on('error', e => finish({ ok: false, error: e.message }));
+    child.stdout.on('data', c => { out += c; });
+    child.stderr.on('data', c => { err = (err + c).slice(-1000); });
+    child.on('close', code => {
+      try { const j = JSON.parse(out.trim().split('\n').pop()); finish(j && j.ok !== false ? { ok: true, json: j } : { ok: false, error: j?.error || '认脸失败' }); }
+      catch { finish({ ok: false, error: `认脸命令退出（${code}）${err.slice(-200)}` }); }
+    });
+    child.stdin.on('error', () => {});
+    child.stdin.end(buf);
+  });
+}
+
+function summarize(j) {
+  const faces = Array.isArray(j.faces) ? j.faces : [];
+  if (!faces.length) return null; // 没检测到脸：不给提示
+  const yes = faces.filter(f => f.is_owner === 'yes').sort((a, b) => (b.owner_sim || 0) - (a.owner_sim || 0));
+  const usable = faces.filter(f => f.is_owner !== 'too_small');
+  if (yes.length) return { present: 'yes', where: where(yes[0].box, j.width), count: faces.length };
+  if (!usable.length || usable.some(f => f.is_owner === 'unsure')) return { present: 'unsure', where: '', count: faces.length };
+  return { present: 'no', where: '', count: faces.length };
+}
 
 function createFaces({ cfg, db, callModel, now }) {
-  const mode = cfg.faces.mode;
+  const mode = cfg.faces.mode === 'local' ? 'command' : cfg.faces.mode;
   fs.mkdirSync(cfg.faceDir, { recursive: true });
 
   function list() {
@@ -36,7 +73,12 @@ function createFaces({ cfg, db, callModel, now }) {
 
   async function check(target) {
     if (mode === 'off') return null;
-    if (mode === 'local') return { present: 'unsure', where: '', note: '本地人脸识别还没接上' };
+    if (mode === 'command') {
+      if (!cfg.faces.command) return null;
+      const r = await runCommand(cfg.faces.command, target.data, cfg.faces.timeoutMs);
+      if (!r.ok) { console.error('[seen] 认脸', r.error); return null; }
+      return summarize(r.json);
+    }
     const refs = db.prepare('SELECT file, mime FROM face_refs ORDER BY id DESC LIMIT ?').all(cfg.faces.maxRefs);
     if (!refs.length) return { present: 'unsure', where: '', note: '还没注册参考照' };
     const images = [];
@@ -52,4 +94,4 @@ function createFaces({ cfg, db, callModel, now }) {
   return { mode, list, enroll, remove, check };
 }
 
-module.exports = { createFaces };
+module.exports = { createFaces, summarize, where };
