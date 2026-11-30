@@ -22,7 +22,7 @@
     if (!res.ok) throw Error(j.error || res.status);
     return j;
   }
-  const img = id => `/api/photos/${id}/image${token ? '?t=' + encodeURIComponent(token) : ''}`;
+  const img = id => `api/photos/${id}/image${token ? '?t=' + encodeURIComponent(token) : ''}`;
 
   function toast(text) {
     const el = document.createElement('div');
@@ -42,7 +42,7 @@
     if (type) params.set('type', type);
     if (q) params.set('q', q);
     if (append && photos.length) params.set('before', photos[photos.length - 1].id);
-    const { photos: got } = await api('/api/photos?' + params);
+    const { photos: got } = await api('api/photos?' + params);
     photos = append ? photos.concat(got) : got;
     more = got.length === 60;
     render();
@@ -83,7 +83,7 @@
 
   // ---------- 详情 ----------
   async function open(id) {
-    const d = await api('/api/photos/' + id);
+    const d = await api('api/photos/' + id);
     const p = d.photo;
     const parts = [];
     parts.push(`<button class="close" data-close aria-label="关上">✕</button>`);
@@ -131,25 +131,25 @@
     const r = t.closest('[data-remember]');
     if (r && !r.disabled) {
       r.disabled = true; r.textContent = '在看…';
-      try { await api(`/api/photos/${r.dataset.remember}/remember?wait=1`, { method: 'POST' }); toast('记下了'); await open(r.dataset.remember); load(); }
+      try { await api(`api/photos/${r.dataset.remember}/remember?wait=1`, { method: 'POST' }); toast('记下了'); await open(r.dataset.remember); load(); }
       catch (err) { toast(err.message); r.disabled = false; r.textContent = '记下这张图'; }
       return;
     }
     const f = t.closest('[data-forget]');
     if (f) {
       if (!confirm('这张图和记下的东西会一起删掉，哪儿都不留。确定吗？')) return;
-      await api('/api/photos/' + f.dataset.forget, { method: 'DELETE' }).catch(err => toast(err.message));
+      await api('api/photos/' + f.dataset.forget, { method: 'DELETE' }).catch(err => toast(err.message));
       close(); toast('删掉了'); load();
     }
   });
   $('#sheet').addEventListener('change', e => {
     const w = e.target.closest('[data-wrong]');
-    if (w) api(`/api/questions/${w.dataset.wrong}/wrong`, { method: 'POST', body: JSON.stringify({ wrong: w.checked }) }).catch(err => toast(err.message));
+    if (w) api(`api/questions/${w.dataset.wrong}/wrong`, { method: 'POST', body: JSON.stringify({ wrong: w.checked }) }).catch(err => toast(err.message));
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
 
   $('#auto').addEventListener('change', async e => {
-    try { const s = await api('/api/settings', { method: 'PUT', body: JSON.stringify({ auto: e.target.checked }) }); toast(s.auto ? '自动记开了：每张图都会看' : '自动记关了：只记长按的'); }
+    try { const s = await api('api/settings', { method: 'PUT', body: JSON.stringify({ auto: e.target.checked }) }); toast(s.auto ? '自动记开了：每张图都会看' : '自动记关了：只记长按的'); }
     catch (err) { e.target.checked = !e.target.checked; toast(err.message); }
   });
 
@@ -159,7 +159,7 @@
     for (const f of files) {
       const auto = $('#auto').checked;
       try {
-        await api('/api/photos?source=wall' + (auto ? '' : '&remember=1'), { method: 'POST', headers: { 'Content-Type': f.type || 'application/octet-stream' }, body: f });
+        await api('api/photos?source=wall' + (auto ? '' : '&remember=1'), { method: 'POST', headers: { 'Content-Type': f.type || 'application/octet-stream' }, body: f });
       } catch (err) { toast(err.message); }
     }
     toast(files.length + ' 张放进来了，正在看');
@@ -168,7 +168,7 @@
 
   (async () => {
     chips();
-    try { $('#auto').checked = (await api('/api/settings')).auto; await load(); }
+    try { $('#auto').checked = (await api('api/settings')).auto; await load(); }
     catch (err) { toast(err.message); }
   })();
 })();

@@ -54,7 +54,7 @@
 SEEN_TOKEN=换成你自己的口令 npm start
 ```
 
-打开 `http://127.0.0.1:3210` 就是照片墙。不在本机监听时必须设 `SEEN_TOKEN`。
+打开 `http://127.0.0.1:3210` 就是照片墙。页面用相对路径，可以挂在别的服务的子路径下（例如反代到 `/seen/`）。不在本机监听时必须设 `SEEN_TOKEN`。
 
 常用环境变量（全部见 `src/config.js`）：
 
@@ -67,7 +67,9 @@ SEEN_TOKEN=换成你自己的口令 npm start
 | `SEEN_OWNER_NAME` / `SEEN_COMPANION_NAME` | 她 / 我 | 只用在提示词里 |
 | `SEEN_AUTO` | 关 | 自动记的初始值（之后在照片墙上切） |
 | `SEEN_WEBHOOK` / `SEEN_WEBHOOK_TOKEN` | 空 | 看完、删掉时通知陪伴那边 |
-| `SEEN_FACES` | off | `off` / `reference` / `local`，见 [docs/人脸.md](docs/人脸.md) |
+| `SEEN_FACES` | off | `off` / `reference` / `command`，见 [docs/人脸.md](docs/人脸.md) |
+| `SEEN_FACE_CMD` | 空 | command 模式的认脸命令：标准输入是图，标准输出是 JSON |
+| `SEEN_CLAUDE_TOKEN_FILE` | 空 | 订阅长期令牌所在的私密文件（`{"token":"..."}`），只交给 `claude` 子进程 |
 
 装了 `sharp` 会把图缩到长边 1568 像素再给模型（省额度，也能看 HEIC）；没装就原图，太大的会拒。
 
@@ -83,6 +85,7 @@ SEEN_TOKEN=换成你自己的口令 npm start
 | GET | `/api/photos/:id/image` | 原图 |
 | POST | `/api/photos/:id/remember` | 记下这张图 |
 | DELETE | `/api/photos/:id` | 这条别记 |
+| DELETE | `/api/photos?source=...` | 按来源删（聊天里删了那条消息时用） |
 | POST | `/api/photos/:id/retry` | 没看成的再看一次 |
 | POST | `/api/questions/:id/wrong` | `{wrong: true/false}` |
 | GET | `/api/memories`、`/api/actions` | 记忆、还没做的行动 |

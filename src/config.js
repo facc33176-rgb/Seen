@@ -35,6 +35,7 @@ function load(env = process.env) {
       bin: env.SEEN_CLAUDE_BIN || 'claude',
       model: env.SEEN_CLAUDE_MODEL || 'claude-sonnet-5-5',
       timeoutMs: int(env.SEEN_CLAUDE_TIMEOUT_MS, 120000),
+      tokenFile: env.SEEN_CLAUDE_TOKEN_FILE || '',
     },
     anthropic: {
       model: env.SEEN_ANTHROPIC_MODEL || 'claude-sonnet-5-5',
@@ -57,8 +58,10 @@ function load(env = process.env) {
     webhookToken: env.SEEN_WEBHOOK_TOKEN || '',
 
     faces: {
-      mode: env.SEEN_FACES || 'off', // off | reference | local
+      mode: env.SEEN_FACES || 'off', // off | reference | command
       maxRefs: int(env.SEEN_FACE_REFS, 3),
+      command: env.SEEN_FACE_CMD || '',
+      timeoutMs: int(env.SEEN_FACE_TIMEOUT_MS, 30000),
     },
   };
 }

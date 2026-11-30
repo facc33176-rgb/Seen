@@ -3,8 +3,23 @@
 // 图用 stream-json 输入，结构用 --json-schema 框死；不给任何工具，不留会话。
 const { spawn } = require('child_process');
 
+const fs = require('fs');
+
+// 订阅令牌放在私密文件里（{"token":"..."}），只交给子进程，不进日志
+function childEnv(tokenFile) {
+  const env = { ...process.env };
+  if (!tokenFile) return env;
+  let token = '';
+  try { token = JSON.parse(fs.readFileSync(tokenFile, 'utf8')).token || ''; } catch {}
+  if (token) {
+    for (const k of Object.keys(env)) if (k.startsWith('ANTHROPIC_')) delete env[k];
+    env.CLAUDE_CODE_OAUTH_TOKEN = token;
+  }
+  return env;
+}
+
 function create(cfg) {
-  const { bin = 'claude', model = 'claude-sonnet-5-5', timeoutMs = 120000 } = cfg;
+  const { bin = 'claude', model = 'claude-sonnet-5-5', timeoutMs = 120000, tokenFile = '' } = cfg;
 
   function args({ system, schema }) {
     const a = [
@@ -35,7 +50,7 @@ function create(cfg) {
     return new Promise(resolve => {
       let child;
       try {
-        child = spawn(bin, args({ system, schema }), { stdio: ['pipe', 'pipe', 'pipe'], env: process.env });
+        child = spawn(bin, args({ system, schema }), { stdio: ['pipe', 'pipe', 'pipe'], env: childEnv(tokenFile) });
       } catch (e) {
         return resolve({ ok: false, error: 'claude 启动不了：' + e.message, retryable: false });
       }
@@ -75,4 +90,4 @@ function create(cfg) {
   return { name: 'claude-cli', model, dailyLimit: 0, run, _args: args, _message: message };
 }
 
-module.exports = { create };
+module.exports = { create, childEnv };

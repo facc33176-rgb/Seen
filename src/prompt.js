@@ -55,11 +55,14 @@ people_count：图里能看清的人数，没有人就 0。
 - 只输出 JSON，不要任何别的字。`;
 }
 
-function user({ date, text, remember, recent = [], hemisphere }) {
+function user({ date, text, remember, recent = [], hemisphere, face, ownerName = '她' }) {
   const lines = [
     `今天：${date}（${season(date, hemisphere)}）`,
     `她配的话：${text ? text : '（只发了图）'}`,
   ];
+  if (face?.present === 'yes') lines.push(`人脸识别（可信）：图里有${ownerName}${face.where ? '，在' + face.where : ''}。合照里记「${ownerName}和谁干了什么」时以这个为准。`);
+  else if (face?.present === 'no') lines.push(`人脸识别（可信）：图里 ${face.count} 个人都不是${ownerName}。不要把别人当成${ownerName}来记外貌。`);
+  else if (face?.present === 'unsure') lines.push(`人脸识别：拿不准图里有没有${ownerName}。`);
   if (remember) lines.push('她长按了「记下这张图」：这张一定要进记忆，memory.save 给 true，写最值得记的一两句。');
   if (recent.length) lines.push('最近几天记过的（别重复记、别重复提醒）：\n' + recent.map(r => '- ' + r).join('\n'));
   return lines.join('\n');
