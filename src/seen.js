@@ -81,10 +81,26 @@ function createSeen({ cfg, db, providers, fetchImpl = fetch, now = () => new Dat
   }
 
   // ---------- 收图 ----------
-  const photoPath = row => path.join(cfg.photoDir, row.file);
+  const photoPath = row => (row.external ? row.file : path.join(cfg.photoDir, row.file));
+
+  // 只认允许目录里的真实文件，防止拿路径读到别处
+  function externalFile(p) {
+    if (!cfg.externalRoots.length) throw Object.assign(Error('没有允许只记位置的目录'), { status: 400 });
+    let real;
+    try { real = fs.realpathSync(String(p)); } catch { throw Object.assign(Error('找不到这张图'), { status: 404 }); }
+    const ok = cfg.externalRoots.some(root => { let r = root; try { r = fs.realpathSync(root); } catch {} return real.startsWith(r + path.sep); });
+    if (!ok) throw Object.assign(Error('这个位置不允许'), { status: 403 });
+    return real;
+  }
   const photoRow = id => db.prepare('SELECT * FROM photos WHERE id=?').get(id);
 
-  async function ingest({ buffer, text = '', source = '', remember = false, wait = false }) {
+  async function ingest({ buffer, path: extPath, text = '', source = '', remember = false, wait = false }) {
+    let external = null;
+    if (extPath) {
+      external = externalFile(extPath);
+      if (fs.statSync(external).size > cfg.maxImageBytes) throw Object.assign(Error('图太大了'), { status: 413 });
+      buffer = fs.readFileSync(external);
+    }
     if (!Buffer.isBuffer(buffer) || !buffer.length) throw Object.assign(Error('没有收到图片'), { status: 400 });
     if (buffer.length > cfg.maxImageBytes) throw Object.assign(Error('图太大了'), { status: 413 });
     const mime = sniff(buffer);
@@ -98,12 +114,15 @@ function createSeen({ cfg, db, providers, fetchImpl = fetch, now = () => new Dat
       if (remember && !row.remember) return markRemember(row.id, { wait });
       return { photo: view(row), duplicate: true };
     }
-    const day = today();
-    const file = path.join(day, sha.slice(0, 16) + EXT[mime]);
-    fs.mkdirSync(path.join(cfg.photoDir, day), { recursive: true });
-    fs.writeFileSync(path.join(cfg.photoDir, file), buffer, { mode: 0o600 });
-    const r = db.prepare('INSERT INTO photos(sha256, file, mime, bytes, text, source, remember, status, created_at) VALUES (?,?,?,?,?,?,?,?,?)')
-      .run(sha, file, mime, buffer.length, text, String(source).slice(0, 200), remember ? 1 : 0, 'stored', iso());
+    let file = external;
+    if (!external) {
+      const day = today();
+      file = path.join(day, sha.slice(0, 16) + EXT[mime]);
+      fs.mkdirSync(path.join(cfg.photoDir, day), { recursive: true });
+      fs.writeFileSync(path.join(cfg.photoDir, file), buffer, { mode: 0o600 });
+    }
+    const r = db.prepare('INSERT INTO photos(sha256, file, mime, bytes, text, source, remember, status, created_at, external) VALUES (?,?,?,?,?,?,?,?,?,?)')
+      .run(sha, file, mime, buffer.length, text, String(source).slice(0, 200), remember ? 1 : 0, 'stored', iso(), external ? 1 : 0);
     const id = Number(r.lastInsertRowid);
     if (remember || settings().auto) {
       const job = enqueue(id);
@@ -134,7 +153,9 @@ function createSeen({ cfg, db, providers, fetchImpl = fetch, now = () => new Dat
   async function look(id) {
     const row = photoRow(id);
     if (!row) return null; // 排队时被删了
-    const img = await forModel(fs.readFileSync(photoPath(row)), row.mime);
+    let raw;
+    try { raw = fs.readFileSync(photoPath(row)); } catch { return saveUnseen(row, row.created_at ? dayIn(cfg.timezone, new Date(row.created_at)) : today(), '原图不见了'); }
+    const img = await forModel(raw, row.mime);
     const day = row.created_at ? dayIn(cfg.timezone, new Date(row.created_at)) : today();
     if (!img.ok) return saveUnseen(row, day, img.error);
 
@@ -222,7 +243,7 @@ function createSeen({ cfg, db, providers, fetchImpl = fetch, now = () => new Dat
     const row = photoRow(id);
     if (!row) return false;
     const memoryIds = db.prepare('SELECT id FROM memories WHERE photo_id=?').all(id).map(r => r.id);
-    try { fs.unlinkSync(photoPath(row)); } catch {}
+    if (!row.external) { try { fs.unlinkSync(photoPath(row)); } catch {} } // 只记位置的图是别人的，不动
     db.prepare('DELETE FROM photos WHERE id=?').run(id);
     await notify('forget', { photoId: id, source: row.source, memoryIds });
     return true;

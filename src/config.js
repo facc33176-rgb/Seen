@@ -52,6 +52,8 @@ function load(env = process.env) {
     // 默认关：只有她长按「记下这张图」的才看（11/30 她定的开关）
     autoDefault: bool(env.SEEN_AUTO, false),
     maxImageBytes: int(env.SEEN_MAX_IMAGE_BYTES, 20 * 1024 * 1024),
+    // 允许「只记位置不复制」的目录（逗号分隔，例如陪伴服务的上传目录）；空就不允许
+    externalRoots: (env.SEEN_EXTERNAL_ROOT || '').split(',').map(s => s.trim()).filter(Boolean).map(s => path.resolve(s)),
 
     // 记忆和行动交给陪伴那边去做（例如小家的记忆库、提醒、买东西）
     webhook: env.SEEN_WEBHOOK || '',

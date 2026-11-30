@@ -87,6 +87,8 @@ function open(file) {
   const db = new DatabaseSync(file);
   db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;');
   db.exec(SCHEMA);
+  // 0.2：图可以只记位置不复制（external=1 时 file 是绝对路径，删记录不删原图）
+  try { db.exec('ALTER TABLE photos ADD COLUMN external INTEGER NOT NULL DEFAULT 0'); } catch {}
   return db;
 }
 

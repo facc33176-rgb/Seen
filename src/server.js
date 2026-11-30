@@ -51,6 +51,7 @@ function createServer(seen) {
     const ctype = String(req.headers['content-type'] || '');
     if (ctype.includes('application/json')) {
       let j; try { j = JSON.parse(body.toString('utf8')); } catch { throw Object.assign(Error('JSON 不对'), { status: 400 }); }
+      if (j.path) return { path: String(j.path), text: j.text, source: j.source, remember: !!j.remember, wait: !!j.wait };
       return { buffer: Buffer.from(String(j.image || '').replace(/^data:[^,]*,/, ''), 'base64'), text: j.text, source: j.source, remember: !!j.remember, wait: !!j.wait };
     }
     return { buffer: body, text: url.searchParams.get('text') || '', source: url.searchParams.get('source') || '', remember: flag(url.searchParams.get('remember')), wait: flag(url.searchParams.get('wait')) };
