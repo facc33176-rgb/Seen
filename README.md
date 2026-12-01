@@ -2,6 +2,16 @@
 
 让陪伴型 AI 看懂她发来的每一张图：细心地看，安静地记，偶尔替她做点事。
 
+[English](#english)
+
+<p>
+  <img src="docs/img/wall.png" width="260" alt="照片墙">
+  <img src="docs/img/detail.png" width="260" alt="一张聊天截图：看到的、记进记忆的、想替她做的">
+  <img src="docs/img/question.png" width="260" alt="题目进题库，看出她算错了">
+</p>
+
+<sub>截图里全是现画的假图，用 `npm run demo` 就能在本机看到同样的页面。</sub>
+
 它不是相册，也不是给图片打标签的工具。多数照片它只默默记一句，方便以后搜；只有真正值得记住的才进长期记忆；看出她没说出口的事（穿少了、很晚才吃饭、药快吃完了），才交出一条「想替她做的事」，由陪伴那边决定怎么说、怎么做。
 
 ## 它会做什么
@@ -54,7 +64,7 @@
 SEEN_TOKEN=换成你自己的口令 npm start
 ```
 
-打开 `http://127.0.0.1:3210` 就是照片墙。页面用相对路径，可以挂在别的服务的子路径下（例如反代到 `/seen/`）。不在本机监听时必须设 `SEEN_TOKEN`。
+打开 `http://127.0.0.1:3210` 就是照片墙。只想先看看长什么样：`npm run demo`，用假图和写好的答案起一个照片墙，不调模型、不花钱。页面用相对路径，可以挂在别的服务的子路径下（例如反代到 `/seen/`）。不在本机监听时必须设 `SEEN_TOKEN`。
 
 常用环境变量（全部见 `src/config.js`）：
 
@@ -106,11 +116,39 @@ npm run eval      # 真模型考 eval/cases.json，对答案
 
 `eval/images/` 里的图全是现画的假图。自己的照片放 `eval/private/`（不进仓库），写一份同样格式的 `cases.json`，用 `node eval/run.js --cases eval/private/cases.json` 考。
 
+## 接进你自己的陪伴服务
+
+见 [docs/接进陪伴服务.md](docs/接进陪伴服务.md)：转图、这条别记、收 webhook、照片墙反代、每晚近况、认脸、订阅令牌。
+
 ## 隐私
 
 - 仓库里没有任何钥匙、口令、真实照片。
 - 图片和数据库只在你自己的机器上（`data/`，已忽略）。
 - 「这条别记」是真删。
 - 人脸只注册她一个人，不存别人的脸。
+
+MIT License
+
+---
+
+## English
+
+**Seen** gives an AI companion eyes for the photos its person sends: look carefully, remember quietly, and occasionally do something for them.
+
+It is not a photo album or a tagging tool. Every photo gets one catalog line for search and the photo wall; only what is genuinely worth remembering goes into long-term memory; and when a photo reveals something left unsaid (dressed too lightly, eating at midnight, medicine running out) it produces a suggested *action* that the companion decides how to act on.
+
+- **Vision providers, tried in order:** local `claude -p` on a Claude subscription (output locked to a JSON schema, no tools, no session), the Claude API, any OpenAI-compatible endpoint, or a fixture model for tests.
+- **Per-type rules** (`src/rules.js`) have the final say: homework goes to a question bank and never to memory; chat screenshots record only what concerns her; memes are remembered only when she says "this is me"; numbers on documents are scrubbed; other people's looks are never recorded.
+- **Two switches:** *auto* (off by default — only photos she long-presses are looked at) and *remember this* / *forget this*. Forget is a real delete, cascading to every table and notifying the companion via webhook.
+- **Optional face check** that recognises only her, via a local command (e.g. InsightFace on your own server); no other faces are stored.
+- **Zero required dependencies:** Node 22.5+ with built-in SQLite. `sharp` and `@anthropic-ai/sdk` are optional.
+
+```bash
+npm run demo                      # offline demo with fake images, no model calls
+SEEN_TOKEN=your-token npm start   # real thing, http://127.0.0.1:3210
+npm test                          # rules and flows with a fake model
+```
+
+Configuration is entirely through environment variables (see `src/config.js`). The UI, prompts and docs are in Chinese; the prompts can be adapted to other languages in `src/prompt.js`.
 
 MIT License

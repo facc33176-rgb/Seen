@@ -55,7 +55,7 @@ function load(env = process.env) {
     // 允许「只记位置不复制」的目录（逗号分隔，例如陪伴服务的上传目录）；空就不允许
     externalRoots: (env.SEEN_EXTERNAL_ROOT || '').split(',').map(s => s.trim()).filter(Boolean).map(s => path.resolve(s)),
 
-    // 记忆和行动交给陪伴那边去做（例如小家的记忆库、提醒、买东西）
+    // 记忆和行动交给陪伴那边去做（例如陪伴服务的记忆库、提醒、买东西）
     webhook: env.SEEN_WEBHOOK || '',
     webhookToken: env.SEEN_WEBHOOK_TOKEN || '',
 
