@@ -58,6 +58,8 @@ function load(env = process.env) {
     // 记忆和行动交给陪伴那边去做（例如陪伴服务的记忆库、提醒、买东西）
     webhook: env.SEEN_WEBHOOK || '',
     webhookToken: env.SEEN_WEBHOOK_TOKEN || '',
+    // 或者直接写进 Tidemark 记忆库（例：http://127.0.0.1:8765）；口令只在前面套了带鉴权的反代时才要
+    tidemark: { url: (env.SEEN_TIDEMARK_URL || '').replace(/\/+$/, ''), token: env.SEEN_TIDEMARK_TOKEN || '' },
 
     faces: {
       mode: env.SEEN_FACES || 'off', // off | reference | command

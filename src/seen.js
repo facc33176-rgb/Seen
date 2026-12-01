@@ -10,6 +10,7 @@ const prompt = require('./prompt');
 const rules = require('./rules');
 const questions = require('./questions');
 const { createFaces } = require('./faces');
+const { createTidemark } = require('./tidemark');
 
 function dayIn(tz, d) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
@@ -67,6 +68,7 @@ function createSeen({ cfg, db, providers, fetchImpl = fetch, now = () => new Dat
   }
 
   const faces = createFaces({ cfg, db, callModel, now });
+  const tidemark = createTidemark({ cfg, fetchImpl, log });
 
   // ---------- 交给陪伴那边（记忆库、提醒、买东西） ----------
   function notify(event, payload) {
@@ -216,7 +218,7 @@ function createSeen({ cfg, db, providers, fetchImpl = fetch, now = () => new Dat
 
     const similar = out.question ? questions.similar(db, out.question, { exclude: id }) : [];
     const result = { photo: view(photoRow(id)), memory: saved.memory, actions: saved.actions, question: out.question, similar };
-    await notify('seen', result);
+    await Promise.all([notify('seen', result), tidemark.seen(result)]);
     return result;
   }
 
@@ -245,7 +247,7 @@ function createSeen({ cfg, db, providers, fetchImpl = fetch, now = () => new Dat
     const memoryIds = db.prepare('SELECT id FROM memories WHERE photo_id=?').all(id).map(r => r.id);
     if (!row.external) { try { fs.unlinkSync(photoPath(row)); } catch {} } // 只记位置的图是别人的，不动
     db.prepare('DELETE FROM photos WHERE id=?').run(id);
-    await notify('forget', { photoId: id, source: row.source, memoryIds });
+    await Promise.all([notify('forget', { photoId: id, source: row.source, memoryIds }), tidemark.forget({ photoId: id })]);
     return true;
   }
 

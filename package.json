@@ -1,9 +1,9 @@
 {
   "name": "seen",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Seen：替陪伴型 AI 看懂她发的每一张图——细心地看，安静地记，偶尔替她做点事。",
   "main": "src/server.js",
-  "license": "MIT",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "engines": {
     "node": ">=22.5"
   },

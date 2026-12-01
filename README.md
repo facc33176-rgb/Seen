@@ -4,6 +4,8 @@
 
 [English](#english)
 
+> **禁止商用，转载和改用须署名、不得冒充原创。** 许可证是 [PolyForm Noncommercial 1.0.0](LICENSE)，不是 MIT，详见文末[许可](#许可)。
+>
 > 可选的认脸功能推荐配合 [InsightFace](https://github.com/deepinsight/insightface) 使用。Seen 不附带它的模型，需要自己下载；它的预训练模型仅限非商业用途，详见文末[致谢](#致谢)。
 
 <p>
@@ -79,6 +81,7 @@ SEEN_TOKEN=换成你自己的口令 npm start
 | `SEEN_OWNER_NAME` / `SEEN_COMPANION_NAME` | 她 / 我 | 只用在提示词里 |
 | `SEEN_AUTO` | 关 | 自动记的初始值（之后在照片墙上切） |
 | `SEEN_WEBHOOK` / `SEEN_WEBHOOK_TOKEN` | 空 | 看完、删掉时通知陪伴那边 |
+| `SEEN_TIDEMARK_URL` / `SEEN_TIDEMARK_TOKEN` | 空 | 直接把记忆写进 [Tidemark](#和-tidemark-一起用)，例 `http://127.0.0.1:8765` |
 | `SEEN_FACES` | off | `off` / `reference` / `command`，见 [docs/人脸.md](docs/人脸.md) |
 | `SEEN_EXTERNAL_ROOT` | 空 | 允许「只记位置不复制」的目录（逗号分隔）。收图时给 `{path}`，Seen 直接读原图，删记录不删原图 |
 | `SEEN_FACE_CMD` | 空 | command 模式的认脸命令：标准输入是图，标准输出是 JSON |
@@ -118,6 +121,23 @@ npm run eval      # 真模型考 eval/cases.json，对答案
 
 `eval/images/` 里的图全是现画的假图。自己的照片放 `eval/private/`（不进仓库），写一份同样格式的 `cases.json`，用 `node eval/run.js --cases eval/private/cases.json` 考。
 
+## 和 Tidemark 一起用
+
+[Tidemark](https://github.com/facc33176-rgb/Tidemark-anchor-memory-) 是我们的另一个开源项目：给陪伴型 AI 用的长期记忆库（会召回、会联想、常被想起的越来越容易浮现）。Seen 负责看图，Tidemark 负责记住，两个一起用，就不用自己写 webhook 接收端：
+
+```bash
+SEEN_TIDEMARK_URL=http://127.0.0.1:8765 SEEN_TOKEN=换成你自己的口令 npm start
+```
+
+- 值得记住的图，记忆写进 Tidemark（`POST /api/store`），tag 带 `seen,photo` 和类型；她长按记下的存成长期（tier long）。
+- 一张图在 Tidemark 里最多一条，编号固定为 `seen-p<图片编号>`：重看会覆盖，重看后不该记了会删掉，不会越存越多。
+- 「这条别记」时 Tidemark 那条一起删（`POST /api/remove`，进 Tidemark 的回收站）。
+- 之后在对话里用 Tidemark 的 `/api/recall` 或 MCP，照片里的事会和聊天里的事一起被想起。
+- Tidemark 本身没有登录验证，保持只听本机；前面套了带口令的反代时再设 `SEEN_TIDEMARK_TOKEN`。
+- Tidemark 连不上不影响看图，只在日志里记一句。
+
+webhook 和 Tidemark 可以同时开。
+
 ## 接进你自己的陪伴服务
 
 见 [docs/接进陪伴服务.md](docs/接进陪伴服务.md)：转图、这条别记、收 webhook、照片墙反代、每晚近况、认脸、订阅令牌。
@@ -133,7 +153,13 @@ npm run eval      # 真模型考 eval/cases.json，对答案
 - 「这条别记」是真删。
 - 人脸只注册她一个人，不存别人的脸。
 
-MIT License
+## 许可
+
+[PolyForm Noncommercial 1.0.0](LICENSE)。
+
+- **禁止商用**：个人、学习、研究、非营利用途可以用、可以改、可以分享；任何商业用途（卖钱、接单、放进收费产品或服务）都不行。想商用请先联系我们。
+- **禁止抄袭**：转载、改写、二次发布都必须保留 LICENSE 文件和开头那行 `Required Notice`（出处），写明是在 Seen 基础上改的，不得冒充原创。
+- 0.1.0 那一版发布时用的是 MIT，从这一版起改为 PolyForm Noncommercial。
 
 ---
 
@@ -157,6 +183,8 @@ npm test                          # rules and flows with a fake model
 
 **Acknowledgements:** the optional face check is designed to work with [InsightFace](https://github.com/deepinsight/insightface) (we use its buffalo_s model). Seen does not bundle any InsightFace code or models. InsightFace code is MIT-licensed, but its pretrained models are for **non-commercial research use only** — obtain a licence from InsightFace or use a commercially licensed model for commercial use.
 
+**Works with [Tidemark](https://github.com/facc33176-rgb/Tidemark-anchor-memory-)**, our long-term memory server for AI companions: set `SEEN_TIDEMARK_URL=http://127.0.0.1:8765` and memories from photos are stored there directly (one entry per photo, id `seen-p<photo id>`, removed again on *forget*), so they surface in recall alongside chat memories.
+
 Configuration is entirely through environment variables (see `src/config.js`). The UI, prompts and docs are in Chinese; the prompts can be adapted to other languages in `src/prompt.js`.
 
-MIT License
+**License:** [PolyForm Noncommercial 1.0.0](LICENSE) — **no commercial use**; any redistribution or derivative must keep the LICENSE and the `Required Notice` line and credit Seen as the source. (Release 0.1.0 was published under MIT; later versions are PolyForm Noncommercial.)
