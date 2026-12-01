@@ -4,6 +4,8 @@
 
 [English](#english)
 
+> 可选的认脸功能推荐配合 [InsightFace](https://github.com/deepinsight/insightface) 使用。Seen 不附带它的模型，需要自己下载；它的预训练模型仅限非商业用途，详见文末[致谢](#致谢)。
+
 <p>
   <img src="docs/img/wall.png" width="260" alt="照片墙">
   <img src="docs/img/detail.png" width="260" alt="一张聊天截图：看到的、记进记忆的、想替她做的">
@@ -120,6 +122,10 @@ npm run eval      # 真模型考 eval/cases.json，对答案
 
 见 [docs/接进陪伴服务.md](docs/接进陪伴服务.md)：转图、这条别记、收 webhook、照片墙反代、每晚近况、认脸、订阅令牌。
 
+## 致谢
+
+- **[InsightFace](https://github.com/deepinsight/insightface)**：认脸（`SEEN_FACES=command`）推荐用它的 buffalo_s 小模型做人脸检测和向量比对，我们自己就是这么用的。InsightFace 的代码是 MIT 许可，但**预训练模型只许非商业研究使用**；商用请先取得 InsightFace 的授权，或换成许可允许商用的模型。Seen 仓库不包含任何 InsightFace 的代码或模型。
+
 ## 隐私
 
 - 仓库里没有任何钥匙、口令、真实照片。
@@ -148,6 +154,8 @@ npm run demo                      # offline demo with fake images, no model call
 SEEN_TOKEN=your-token npm start   # real thing, http://127.0.0.1:3210
 npm test                          # rules and flows with a fake model
 ```
+
+**Acknowledgements:** the optional face check is designed to work with [InsightFace](https://github.com/deepinsight/insightface) (we use its buffalo_s model). Seen does not bundle any InsightFace code or models. InsightFace code is MIT-licensed, but its pretrained models are for **non-commercial research use only** — obtain a licence from InsightFace or use a commercially licensed model for commercial use.
 
 Configuration is entirely through environment variables (see `src/config.js`). The UI, prompts and docs are in Chinese; the prompts can be adapted to other languages in `src/prompt.js`.
 
